@@ -5,6 +5,11 @@ Conexão MongoDB compartilhada pelos serviços CallMed. `database.py` carrega
 `pacientes`, `medicos`, `clinicas`, `especialidades`, `agendamentos`,
 `configuracoes`, `configuracoes_usuario`, `logs` e `triagens`.
 
+As preferências de acessibilidade ficam em `configuracoes_usuario`, vinculadas
+ao `usuarioId` autenticado e identificadas por `tipo: "acessibilidade"`.
+O backend cria um índice único parcial por usuário para evitar registros
+duplicados; não é necessário migrar documentos existentes.
+
 O backend correspondente é `../CallMed-backend`. Ele também pode conectar
 diretamente usando `MONGO_URI` e `DB_NAME` do ambiente, sem ler credenciais no
 código-fonte. Configure os valores localmente e nunca os envie ao Git.
@@ -26,3 +31,61 @@ provedor e confirmação posterior do resumo; a mensagem original continua em
 `mensagens`. Nenhum paciente, médico ou agendamento foi alterado para adicionar
 esses campos. A autorização por paciente continua aplicada pelo backend antes
 de ler ou alterar uma conversa.
+
+## Catálogo, profissionais e disponibilidade
+
+O matchmaking valida todas as especialidades contra documentos ativos da
+collection `especialidades`. O endpoint público de leitura é
+`GET /api/catalogo/especialidades`. Um perfil em `medicos` só entra nos
+resultados quando está ativo, tem ID persistido e corresponde a uma
+especialidade do catálogo. Registros de demonstração são filtrados dos
+resultados públicos; linhas repetidas são consolidadas pelo ID, sem apagar
+documentos do banco. CRM só aparece publicamente quando a validação foi marcada
+por um administrador.
+
+A disponibilidade não vem de horários padrão. Para permitir consulta e reserva,
+o perfil precisa ter uma agenda real, por exemplo:
+
+```json
+{
+  "duracaoConsultaMinutos": 30,
+  "fusoHorario": "America/Sao_Paulo",
+  "horariosSemana": {
+    "1": [{"inicio": "09:00", "fim": "12:00"}],
+    "3": [{"inicio": "13:00", "fim": "17:00"}]
+  },
+  "bloqueios": [{"data": "2099-01-01", "inicio": "09:00", "fim": "10:00"}]
+}
+```
+
+`horariosSemana` mapeia o dia ISO (`1` = segunda-feira; `7` = domingo) para
+faixas de início e fim. A API calcula os slots conforme a duração, aplica
+bloqueios e reservas e verifica novamente a disponibilidade no momento do
+agendamento. Sem agenda cadastrada, a consulta retorna uma lista vazia.
+
+O backend cria índices únicos parciais em `agendamentos` para a chave da
+solicitação do cliente e para cada minuto ocupado pelo profissional. Eles
+impedem reenvio idempotente duplicado e conflitos simultâneos de horários
+sobrepostos. A primeira inicialização do backend cria esses índices, portanto o
+usuário MongoDB configurado no Railway precisa de permissão `createIndex`.
+
+A coleção `notificacoes` é criada pelo repositório MongoDB e indexada por
+`usuarioId` + data e por `idempotenciaChave`. Cada registro pertence ao usuário
+destinatário e possui tipo, título, mensagem, referência ao agendamento, estado
+de leitura e datas de criação/leitura. A chave de idempotência evita que
+requisições repetidas da mesma operação criem notificações duplicadas.
+
+O matchmaking não cria uma coleção separada de recomendações. Ele consulta
+`medicos`, `especialidades`, `clinicas` e `agendamentos` já existentes e envia
+ao backend apenas preferências explícitas da requisição ou da conversação
+persistida em `triagens`. A pontuação e suas justificativas são recalculadas
+de forma determinística a cada busca; não são armazenadas como dados clínicos
+nem usadas para inferir atributos sensíveis.
+
+Esta alteração não altera nem exclui registros existentes e não adiciona médicos,
+especialidades ou agendas fictícias. Para habilitar produção, a operação deve
+cadastrar e revisar o catálogo real, os perfis profissionais ativos, suas
+vinculações de clínica e as agendas efetivamente confirmadas por cada serviço.
+Cadastros médicos feitos publicamente iniciam como `pendente_validacao`; só um
+administrador pode ativá-los após verificar as credenciais profissionais e a
+especialidade declarada.
