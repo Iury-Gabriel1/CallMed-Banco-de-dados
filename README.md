@@ -82,6 +82,24 @@ persistida em `triagens`. A pontuação e suas justificativas são recalculadas
 de forma determinística a cada busca; não são armazenadas como dados clínicos
 nem usadas para inferir atributos sensíveis.
 
+Se existentes, os perfis profissionais ou clínicas podem informar bairro,
+coordenadas validadas e gênero profissional declarado. Esses campos são
+opcionais e não substituem especialidade, status ou cadastro profissional.
+Coordenadas não são geocodificação automática de endereços e não são enviadas
+ao provedor de IA. A distância é calculada no backend por Haversine em linha
+reta apenas quando latitude e longitude são fornecidas pelo usuário autorizado
+e pelo local real de atendimento.
+
+## Dados de demonstração da agenda
+
+O script `scripts/seed_demo_agenda.py` do backend cria ou atualiza dados
+fictícios identificados por `isDemo: true`, `dataOrigin: "demo"` e códigos
+`DEMO-CLI-*`, `DEMO-MED-*`, `DEMO-PAC-*` e `DEMO-AGD-*`. Ele exige
+`ALLOW_DEMO_DATA=true`, não pode executar em ambiente de produção e requer
+`MONGO_URI` de teste ou homologação. Os registros são idempotentes e podem ser
+removidos com `python scripts/seed_demo_agenda.py --clean`, excluindo somente
+documentos marcados como demonstração.
+
 Esta alteração não altera nem exclui registros existentes e não adiciona médicos,
 especialidades ou agendas fictícias. Para habilitar produção, a operação deve
 cadastrar e revisar o catálogo real, os perfis profissionais ativos, suas
