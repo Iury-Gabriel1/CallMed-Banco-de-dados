@@ -104,21 +104,25 @@ ao provedor de IA. A distância é calculada no backend por Haversine em linha
 reta apenas quando latitude e longitude são fornecidas pelo usuário autorizado
 e pelo local real de atendimento.
 
-## Dados de demonstração da agenda
+## Dados fictícios isolados
 
-O script `scripts/seed_demo_agenda.py` do backend cria ou atualiza dados
-fictícios identificados por `isDemo: true`, `dataOrigin: "demo"` e códigos
-`DEMO-CLI-*`, `DEMO-MED-*`, `DEMO-PAC-*` e `DEMO-AGD-*`. Ele exige
-`ALLOW_DEMO_DATA=true`, não pode executar em ambiente de produção e requer
-`MONGO_URI` de teste ou homologação. Os registros são idempotentes e podem ser
-removidos com `python scripts/seed_demo_agenda.py --clean`, excluindo somente
-documentos marcados como demonstração.
+O script `scripts/seed_demo_agenda.py` do backend usa o conjunto determinístico
+descrito em `../CallMed-backend/docs/dados_ficticios.md`. Ele cria ou atualiza
+administradores, clínicas, especialidades, médicos, pacientes, agendamentos,
+notificações, histórico e pré-triagem. Todos os documentos são identificados por
+`dataOrigin: "demo"`, `demoScope: "callmed-local-demo-v1"`, `seedVersion: 1` e
+códigos `DEMO-*`. O marcador `isDemo` também é reconhecido na limpeza de versões
+anteriores do seed.
 
-O script cria ou atualiza somente registros marcados como demonstração; não
-altera nem exclui registros existentes. Para habilitar produção, não dependa
-desses dados: cadastre e revise o catálogo real, os perfis profissionais ativos,
-suas vinculações de clínica e as agendas efetivamente confirmadas por cada
-serviço.
-Cadastros médicos feitos publicamente iniciam como `pendente_validacao`; só um
-administrador pode ativá-los após verificar as credenciais profissionais e a
-especialidade declarada.
+O script exige `ALLOW_DEMO_DATA=true`, bloqueia ambientes de produção e nomes de
+banco como `callmed`, `prod` ou `production`, e requer uma `MONGO_URI` explícita
+de teste ou homologação. Os comandos `--dry-run`, `--verify` e `--clean` permitem
+planejar, validar e remover somente documentos fictícios. O seed aborta se um ID
+já pertencer a um registro não fictício; nunca sobrescreve nem exclui dados
+reais.
+
+Para testes sem persistência, `scripts/e2e_server.py` carrega o mesmo conjunto
+em um repositório em memória e não abre conexão com MongoDB. Cadastros médicos
+feitos publicamente iniciam como `pendente_validacao`; só um administrador pode
+ativá-los após verificar as credenciais profissionais e a especialidade
+declarada.
