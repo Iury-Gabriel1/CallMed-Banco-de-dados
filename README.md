@@ -111,15 +111,23 @@ descrito em `../CallMed-backend/docs/dados_ficticios.md`. Ele cria ou atualiza
 administradores, clínicas, especialidades, médicos, pacientes, agendamentos,
 notificações, histórico e pré-triagem. Todos os documentos são identificados por
 `dataOrigin: "demo"`, `demoScope: "callmed-local-demo-v1"`, `seedVersion: 1` e
-códigos `DEMO-*`. O marcador `isDemo` também é reconhecido na limpeza de versões
-anteriores do seed.
+códigos `DEMO-*`. Esses metadados não alteram regras de negócio: o marcador
+`isDemo` não é gravado nos registros operacionais porque o backend o usa para
+ocultar registros e bloquear agendamentos. O filtro de limpeza ainda reconhece
+`isDemo` de versões anteriores do seed.
 
-O script exige `ALLOW_DEMO_DATA=true`, bloqueia ambientes de produção e nomes de
-banco como `callmed`, `prod` ou `production`, e requer uma `MONGO_URI` explícita
-de teste ou homologação. Os comandos `--dry-run`, `--verify` e `--clean` permitem
-planejar, validar e remover somente documentos fictícios. O seed aborta se um ID
-já pertencer a um registro não fictício; nunca sobrescreve nem exclui dados
-reais.
+O script exige `ALLOW_DEMO_DATA=true`, bloqueia `ENVIRONMENT`, `ENV`,
+`RAILWAY_ENVIRONMENT`, `RENDER` e `RENDER_SERVICE_ID` de produção, nomes de banco
+como `callmed`, `prod` ou `production`, e hosts de `MONGO_URI` que contenham
+`callmed`, `prod` ou `production`. `--dry-run` e `--verify` são somente leitura;
+`--clean` remove somente documentos fictícios. O seed sem flags cria ou atualiza
+registros e aborta se um ID já pertencer a um registro não fictício; nunca
+sobrescreve nem exclui dados reais.
+
+`normalize_legacy_roles.py` corrige apenas a ausência de `tipoClinica` em duas
+contas legadas fictícias. Por padrão e com `--dry-run`, ele é somente leitura;
+a escrita exige `--apply` explícito após autorização e nunca sobrescreve um
+valor existente. Não foi executado nesta revisão.
 
 Para testes sem persistência, `scripts/e2e_server.py` carrega o mesmo conjunto
 em um repositório em memória e não abre conexão com MongoDB. Cadastros médicos
