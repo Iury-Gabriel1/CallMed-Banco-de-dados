@@ -3,7 +3,7 @@
 Conexão MongoDB compartilhada pelos serviços CallMed. `database.py` carrega
 `MONGO_URI` e `DB_NAME` do `.env` local e expõe as collections `usuarios`,
 `pacientes`, `medicos`, `clinicas`, `especialidades`, `agendamentos`,
-`configuracoes`, `configuracoes_usuario`, `logs` e `triagens`.
+`configuracoes`, `configuracoes_usuario`, `logs`, `triagens` e `notificacoes`.
 
 As preferências de acessibilidade ficam em `configuracoes_usuario`, vinculadas
 ao `usuarioId` autenticado e identificadas por `tipo: "acessibilidade"`.
@@ -19,6 +19,20 @@ deste repositório. Remova/rotacione imediatamente o usuário ou senha do MongoD
 afetado; apagar o arquivo em um commit posterior não apaga o segredo dos commits
 anteriores. O `.env` local está excluído do Git e foi removido do índice desta
 cópia sem apagar o arquivo do computador.
+
+## Papéis dos usuários
+
+O backend reconhece os papéis canônicos `admin`, `medico` e `paciente`. Contas
+pacientes usam `tipo: "paciente"`. Contas administrativas e profissionais podem
+usar `tipo: "admin"`/`tipo: "medico"` ou o formato legado
+`tipo: "clinica"` com `tipoClinica: "admin"`/`tipoClinica: "medico"`.
+
+Um documento com `tipo: "clinica"` e sem `tipoClinica` não é reconhecido e não
+recebe autorização administrativa ou profissional. Corrija esse dado com uma
+migração allowlist revisada; não infira o papel automaticamente para não
+conceder acesso indevido. O script aditivo `normalize_legacy_roles.py` cobre
+apenas as contas canônicas de demonstração e nunca sobrescreve um valor já
+existente.
 
 ## Pré-triagem e compatibilidade dos documentos
 
@@ -100,10 +114,11 @@ fictícios identificados por `isDemo: true`, `dataOrigin: "demo"` e códigos
 removidos com `python scripts/seed_demo_agenda.py --clean`, excluindo somente
 documentos marcados como demonstração.
 
-Esta alteração não altera nem exclui registros existentes e não adiciona médicos,
-especialidades ou agendas fictícias. Para habilitar produção, a operação deve
-cadastrar e revisar o catálogo real, os perfis profissionais ativos, suas
-vinculações de clínica e as agendas efetivamente confirmadas por cada serviço.
+O script cria ou atualiza somente registros marcados como demonstração; não
+altera nem exclui registros existentes. Para habilitar produção, não dependa
+desses dados: cadastre e revise o catálogo real, os perfis profissionais ativos,
+suas vinculações de clínica e as agendas efetivamente confirmadas por cada
+serviço.
 Cadastros médicos feitos publicamente iniciam como `pendente_validacao`; só um
 administrador pode ativá-los após verificar as credenciais profissionais e a
 especialidade declarada.
